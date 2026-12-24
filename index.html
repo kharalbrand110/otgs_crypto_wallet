@@ -333,7 +333,7 @@ const FIREBASE_CONFIG = {
   appId: '1:000000000000:web:000000000000'
 };
 
-const STORAGE_KEY = 'otgs_pkr_wallet_v5';
+const STORAGE_KEY = 'otgs_pkr_wallet_v6';
 const DEFAULT_ACCOUNTS = {
   jazzcash:{title:'JazzCash',number:'0309 7894095',name:'OTGS Crypto'},
   easypaisa:{title:'Easypaisa',number:'0345 1234567',name:'OTGS Crypto'},
@@ -379,7 +379,14 @@ async function initFirebase(){
     onValue(ref(dbRef,'otgs/deposits'),snap=>{const d=getLocal();d.deposits=Object.values(snap.val()||{});saveLocal(d);renderRequests();});
     onValue(ref(dbRef,'otgs/withdraws'),snap=>{const d=getLocal();d.withdraws=Object.values(snap.val()||{});saveLocal(d);renderRequests();});
     onValue(ref(dbRef,'otgs/trades'),snap=>{const d=getLocal();d.trades=Object.values(snap.val()||{});saveLocal(d);settleExpiredTrades();renderTrades();renderDashboard();});
-    onValue(ref(dbRef,'otgs/users'),snap=>{const d=getLocal();d.users=Object.values(snap.val()||{});saveLocal(d);if(currentUser){const f=d.users.find(u=>u.email===currentUser.email);if(f){currentUser=f;renderDashboard();}}});
+    onValue(ref(dbRef,'otgs/users'),snap=>{
+      const d=getLocal(); d.users=Object.values(snap.val()||{}); saveLocal(d);
+      if(currentUser){
+        const f=d.users.find(u=>u.email===currentUser.email);
+        if(!f){logout();return;}
+        currentUser=f; renderDashboard();
+      }
+    });
   }catch{firebaseEnabled=false;}
 }
 
@@ -442,7 +449,6 @@ window.executeTrade=async()=>{
   if(!amt||amt<100)return toast('Min Rs 100.');
   const now=Date.now();
   const entryPrice = prices[tradeCoin.value]?.pkr || 0;
-  // No balance auto-add; records timed trade based on market direction
   const trade={
     id:'tr_'+now,
     userEmail:currentUser.email,
