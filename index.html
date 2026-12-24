@@ -37,6 +37,8 @@ button:active{transform:scale(.97)}
 .brand{display:flex;align-items:center;gap:10px;font:800 16px Manrope}
 .logo-frame{width:38px;height:38px;border-radius:11px;padding:3px;border:1px solid #e2e8f0;display:grid;place-items:center;background:#fff}
 .logo-frame img{width:100%;height:100%;object-fit:contain;border-radius:8px}
+.sync-pill{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:#f1f5f9;color:#334155;border:1px solid var(--line)}
+.sync-pill.live{background:#dcfce7;color:#166534;border-color:#86efac}
 .avatar{width:38px;height:38px;border-radius:50%;background:#fef3c7;color:#92400e;display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid #fcd34d}
 
 /* Views */
@@ -45,7 +47,7 @@ button:active{transform:scale(.97)}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .banner-wrap{margin:14px 0 6px;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
-.banner-wrap img{width:100%;max-height:172px;object-fit:cover;display:block}
+.banner-wrap img{width:100%;max-height:166px;object-fit:cover;display:block}
 
 /* Ticker */
 .ticker-wrap{margin:10px 0 4px;background:#f8fafc;border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -65,12 +67,19 @@ button:active{transform:scale(.97)}
 .bal-stat span{font-size:10px;color:var(--muted);display:block}
 .bal-stat b{font-size:13px;margin-top:3px;display:block}
 
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 14px}
 .action-btn{border-radius:14px;padding:14px;font-weight:800;font-size:14px}
 .buy-btn{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;box-shadow:0 6px 18px rgba(22,163,74,.22)}
 .sell-btn{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 6px 18px rgba(220,38,38,.2)}
 
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.chart-tabs{display:flex;gap:6px}
+.ctab{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#f1f5f9;color:#475569}
+.ctab.active{background:#0f172a;color:#fff}
+.chart-canvas{width:100%;height:220px;display:block;border-radius:14px;background:#0b1220;border:1px solid #1e293b}
+.chart-meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+
 .crypto-list{display:grid;gap:10px}
 .crypto-row{display:grid;grid-template-columns:auto 1fr 72px auto;gap:10px;align-items:center;padding:9px 11px;background:#fff;border:1px solid var(--line);border-radius:14px}
 .coin-icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
@@ -144,7 +153,10 @@ button:active{transform:scale(.97)}
     <div class="logo-frame"><img src="https://i.postimg.cc/rFznfBqZ/1798077936135.jpg" alt="OTGS"></div>
     <span>OTGS <span style="color:var(--gold)">Wallet</span></span>
   </div>
-  <div class="avatar" id="avatar">G</div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="sync-pill" id="syncBadge">SYNC</span>
+    <div class="avatar" id="avatar">G</div>
+  </div>
 </header>
 
 <main class="wrap">
@@ -203,13 +215,34 @@ button:active{transform:scale(.97)}
       <button class="action-btn sell-btn" onclick="openTrade('sell')">SELL</button>
     </div>
 
+    <!-- LIVE CANDLE + LINE CHART -->
+    <div class="card">
+      <div class="chart-head">
+        <div>
+          <h3 id="chartTitle">BTC / PKR Live</h3>
+          <div style="font-size:12px;color:var(--muted)" id="chartPrice">Rs 0</div>
+        </div>
+        <div class="chart-tabs" id="chartCoinTabs">
+          <button class="ctab active" data-coin="bitcoin" onclick="switchChartCoin('bitcoin',this)">BTC</button>
+          <button class="ctab" data-coin="ethereum" onclick="switchChartCoin('ethereum',this)">ETH</button>
+          <button class="ctab" data-coin="tether" onclick="switchChartCoin('tether',this)">USDT</button>
+          <button class="ctab" data-coin="solana" onclick="switchChartCoin('solana',this)">SOL</button>
+        </div>
+      </div>
+      <canvas class="chart-canvas" id="candleCanvas" width="460" height="220"></canvas>
+      <div class="chart-meta">
+        <span>Candles + Price Line</span>
+        <span id="chartDir" class="up">LIVE</span>
+      </div>
+    </div>
+
     <div class="card">
       <div class="rowbetween" style="margin-bottom:10px"><h3>Markets</h3><button style="color:var(--green);font-size:12px;font-weight:700" onclick="loadMarkets()">Refresh</button></div>
       <div class="crypto-list" id="cryptoList">Loading…</div>
     </div>
   </section>
 
-  <!-- DEPOSIT -->
+  <!-- DEPOSIT (NO BINANCE) -->
   <section id="depositView" class="view">
     <div class="hero"><div class="eyebrow">DEPOSIT</div><div class="h1">Deposit</div></div>
     <div class="pay-grid" id="depPayGrid">
@@ -217,12 +250,11 @@ button:active{transform:scale(.97)}
       <div class="pay-card" data-method="easypaisa" onclick="selectPay('dep',this,'easypaisa')"><div class="pay-badge" style="background:#00a651">EP</div><div><b>Easypaisa</b></div></div>
       <div class="pay-card" data-method="sadapay" onclick="selectPay('dep',this,'sadapay')"><div class="pay-badge" style="background:#ff5a5f">SP</div><div><b>SadaPay</b></div></div>
       <div class="pay-card" data-method="nayapay" onclick="selectPay('dep',this,'nayapay')"><div class="pay-badge" style="background:#1d4ed8">NP</div><div><b>NayaPay</b></div></div>
-      <div class="pay-card" data-method="binance" onclick="selectPay('dep',this,'binance')"><div class="pay-badge" style="background:#f0b90b;color:#111">BN</div><div><b>Binance</b></div></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h3 id="depTitle" style="margin-bottom:10px">JazzCash</h3>
       <div class="formgrid">
-        <div class="field"><label>Account Number / ID</label><input id="depNumber" readonly></div>
+        <div class="field"><label>Account Number</label><input id="depNumber" readonly></div>
         <div class="field"><label>Account Title</label><input id="depTitleName" readonly></div>
         <div class="field"><label>Amount (PKR)</label><input id="depAmount" type="number" min="100" placeholder="5000"></div>
         <div class="field"><label>TRX / Reference</label><input id="depRef" placeholder="Optional"></div>
@@ -232,7 +264,7 @@ button:active{transform:scale(.97)}
     <div class="card"><div id="myDeposits"><div style="color:var(--muted);font-size:13px">No deposits yet.</div></div></div>
   </section>
 
-  <!-- WITHDRAW -->
+  <!-- WITHDRAW (NO BINANCE) -->
   <section id="withdrawView" class="view">
     <div class="hero"><div class="eyebrow">WITHDRAW</div><div class="h1">Withdraw</div></div>
     <div class="pay-grid" id="wdPayGrid">
@@ -240,12 +272,11 @@ button:active{transform:scale(.97)}
       <div class="pay-card" data-method="easypaisa" onclick="selectPay('wd',this,'easypaisa')"><div class="pay-badge" style="background:#00a651">EP</div><div><b>Easypaisa</b></div></div>
       <div class="pay-card" data-method="sadapay" onclick="selectPay('wd',this,'sadapay')"><div class="pay-badge" style="background:#ff5a5f">SP</div><div><b>SadaPay</b></div></div>
       <div class="pay-card" data-method="nayapay" onclick="selectPay('wd',this,'nayapay')"><div class="pay-badge" style="background:#1d4ed8">NP</div><div><b>NayaPay</b></div></div>
-      <div class="pay-card" data-method="binance" onclick="selectPay('wd',this,'binance')"><div class="pay-badge" style="background:#f0b90b;color:#111">BN</div><div><b>Binance</b></div></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h3 id="wdTitle" style="margin-bottom:10px">JazzCash</h3>
       <div class="formgrid">
-        <div class="field"><label>Receiving Number / ID</label><input id="wdAccount" placeholder="03xx xxxxxxx or ID"></div>
+        <div class="field"><label>Receiving Number</label><input id="wdAccount" placeholder="03xx xxxxxxx"></div>
         <div class="field"><label>Amount (PKR)</label><input id="wdAmount" type="number" min="100" placeholder="5000"></div>
         <button class="primary dark-btn" onclick="submitRequest('withdraw')">SUBMIT</button>
       </div>
@@ -333,18 +364,40 @@ const FIREBASE_CONFIG = {
   appId: '1:000000000000:web:000000000000'
 };
 
-const STORAGE_KEY = 'otgs_pkr_wallet_v6';
+const STORAGE_KEY = 'otgs_pkr_wallet_v7';
+const CHANNEL_NAME = 'otgs_sync_v7';
+const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
 const DEFAULT_ACCOUNTS = {
   jazzcash:{title:'JazzCash',number:'0309 7894095',name:'OTGS Crypto'},
   easypaisa:{title:'Easypaisa',number:'0345 1234567',name:'OTGS Crypto'},
   sadapay:{title:'SadaPay',number:'0309 7894095',name:'OTGS Crypto'},
-  nayapay:{title:'NayaPay',number:'0309 7894095',name:'OTGS Crypto'},
-  binance:{title:'Binance Pay',number:'User-a205d66b',name:'OTGS Crypto'}
+  nayapay:{title:'NayaPay',number:'0309 7894095',name:'OTGS Crypto'}
 };
 const COINS = [['bitcoin','BTC','#f7931a'],['ethereum','ETH','#627eea'],['tether','USDT','#26a17b'],['solana','SOL','#9945ff']];
 
 let dbRef=null, firebaseEnabled=false, currentUser=null, tradeSide='buy', prices={}, usdPkr=278;
-let depMethod='jazzcash', wdMethod='jazzcash';
+let depMethod='jazzcash', wdMethod='jazzcash', activeChartCoin='bitcoin';
+
+// Candle series per coin
+const candles = {
+  bitcoin: seedCandles(24500000),
+  ethereum: seedCandles(920000),
+  tether: seedCandles(278),
+  solana: seedCandles(54000)
+};
+function seedCandles(base){
+  const arr=[]; let cur=base;
+  for(let i=0;i<28;i++){
+    const o=cur;
+    const d=(Math.random()-.48)*base*0.008;
+    const c=Math.max(1,o+d);
+    const h=Math.max(o,c)+Math.random()*base*0.004;
+    const l=Math.min(o,c)-Math.random()*base*0.004;
+    arr.push({o,h,l,c}); cur=c;
+  }
+  return arr;
+}
 
 // Disable pinch/double-tap zoom
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive:false });
@@ -355,44 +408,74 @@ document.addEventListener('touchend', e => {
   lastTap = now;
 }, { passive:false });
 
+function sanitizeAccounts(raw){
+  const out = {};
+  for(const k of Object.keys(DEFAULT_ACCOUNTS)){
+    out[k] = { ...DEFAULT_ACCOUNTS[k], ...(raw?.[k]||{}) };
+  }
+  return out;
+}
+
 function getLocal(){
   try{
     const d=JSON.parse(localStorage.getItem(STORAGE_KEY))||{};
-    return {users:d.users||[],session:d.session||null,payAccounts:{...DEFAULT_ACCOUNTS,...(d.payAccounts||{})},deposits:d.deposits||[],withdraws:d.withdraws||[],trades:d.trades||[]};
-  }catch{return {users:[],session:null,payAccounts:{...DEFAULT_ACCOUNTS},deposits:[],withdraws:[],trades:[]}}
+    return {
+      users:d.users||[], session:d.session||null,
+      payAccounts:sanitizeAccounts(d.payAccounts),
+      deposits:(d.deposits||[]).filter(x=>x.method!=='binance'),
+      withdraws:(d.withdraws||[]).filter(x=>x.method!=='binance'),
+      trades:d.trades||[]
+    };
+  }catch{return {users:[],session:null,payAccounts:sanitizeAccounts(),deposits:[],withdraws:[],trades:[]}}
 }
-function saveLocal(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}
+function saveLocal(d, broadcast=true){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(d));
+  if(broadcast && channel) channel.postMessage({type:'sync'});
+}
 function safeKey(e){return String(e).toLowerCase().replace(/[.#$[\]]/g,'_')}
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
 const fmtPKR=n=>'Rs '+fmt(n);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2500)}
 
+function applyRemoteSnapshot(){
+  const d = getLocal();
+  refreshPayForms();
+  if(currentUser){
+    const u = d.users.find(x=>x.email===currentUser.email);
+    if(!u){ logout(); return; }
+    currentUser = u;
+    renderDashboard();
+    renderTrades();
+    renderRequests();
+  }
+}
+
+window.addEventListener('storage', e => { if(e.key===STORAGE_KEY) applyRemoteSnapshot(); });
+if(channel) channel.onmessage = () => applyRemoteSnapshot();
+
 async function initFirebase(){
   if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) return;
   try{
     const app=initializeApp(FIREBASE_CONFIG); dbRef=getDatabase(app); firebaseEnabled=true;
+    syncBadge.textContent='FIREBASE'; syncBadge.classList.add('live');
     const local=getLocal();
     const s=await get(ref(dbRef,'otgs/payAccounts'));
     if(!s.exists()) await set(ref(dbRef,'otgs/payAccounts'),local.payAccounts);
-    onValue(ref(dbRef,'otgs/payAccounts'),snap=>{if(!snap.exists())return;const d=getLocal();d.payAccounts={...DEFAULT_ACCOUNTS,...snap.val()};saveLocal(d);refreshPayForms();});
-    onValue(ref(dbRef,'otgs/deposits'),snap=>{const d=getLocal();d.deposits=Object.values(snap.val()||{});saveLocal(d);renderRequests();});
-    onValue(ref(dbRef,'otgs/withdraws'),snap=>{const d=getLocal();d.withdraws=Object.values(snap.val()||{});saveLocal(d);renderRequests();});
-    onValue(ref(dbRef,'otgs/trades'),snap=>{const d=getLocal();d.trades=Object.values(snap.val()||{});saveLocal(d);settleExpiredTrades();renderTrades();renderDashboard();});
+    onValue(ref(dbRef,'otgs/payAccounts'),snap=>{if(!snap.exists())return;const d=getLocal();d.payAccounts=sanitizeAccounts(snap.val());saveLocal(d,false);refreshPayForms();});
+    onValue(ref(dbRef,'otgs/deposits'),snap=>{const d=getLocal();d.deposits=Object.values(snap.val()||{}).filter(x=>x.method!=='binance');saveLocal(d,false);renderRequests();});
+    onValue(ref(dbRef,'otgs/withdraws'),snap=>{const d=getLocal();d.withdraws=Object.values(snap.val()||{}).filter(x=>x.method!=='binance');saveLocal(d,false);renderRequests();});
+    onValue(ref(dbRef,'otgs/trades'),snap=>{const d=getLocal();d.trades=Object.values(snap.val()||{});saveLocal(d,false);settleExpiredTrades();renderTrades();renderDashboard();});
     onValue(ref(dbRef,'otgs/users'),snap=>{
-      const d=getLocal(); d.users=Object.values(snap.val()||{}); saveLocal(d);
-      if(currentUser){
-        const f=d.users.find(u=>u.email===currentUser.email);
-        if(!f){logout();return;}
-        currentUser=f; renderDashboard();
-      }
+      const d=getLocal(); d.users=Object.values(snap.val()||{}); saveLocal(d,false);
+      if(currentUser){const f=d.users.find(u=>u.email===currentUser.email);if(!f){logout();return;}currentUser=f;renderDashboard();}
     });
   }catch{firebaseEnabled=false;}
 }
 
 async function syncUser(u){
   const d=getLocal(); const i=d.users.findIndex(x=>x.email===u.email);
-  if(i>=0)d.users[i]=u; else d.users.push(u); saveLocal(d);
+  if(i>=0)d.users[i]=u; else d.users.push(u); saveLocal(d,true);
   if(firebaseEnabled && dbRef) await set(ref(dbRef,'otgs/users/'+safeKey(u.email)),u);
 }
 
@@ -402,13 +485,13 @@ window.signup=async()=>{
   if(!n||!e||p.length<8||p!==c||!terms.checked)return toast('Complete all fields.');
   const d=getLocal(); if(d.users.some(u=>u.email===e))return toast('Email exists.');
   const u={name:n,email:e,password:p,balance:0,netPL:0};
-  d.session=e; saveLocal(d); await syncUser(u); currentUser=u; enter();
+  d.session=e; saveLocal(d,true); await syncUser(u); currentUser=u; enter();
 };
 window.login=()=>{
   const e=liEmail.value.trim().toLowerCase(),p=liPass.value;
   const u=getLocal().users.find(x=>x.email===e&&x.password===p);
   if(!u)return toast('Invalid login.');
-  const d=getLocal(); d.session=e; saveLocal(d); currentUser=u; enter();
+  const d=getLocal(); d.session=e; saveLocal(d,true); currentUser=u; enter();
 };
 function enter(){
   document.body.classList.remove('auth-mode');
@@ -416,10 +499,11 @@ function enter(){
   authView.classList.remove('active');
   userName.textContent=currentUser.name.split(' ')[0];
   avatar.textContent=currentUser.name[0].toUpperCase();
-  showView('homeView'); refreshPayForms(); settleExpiredTrades(); renderDashboard(); renderTrades(); renderRequests(); loadMarkets();
+  if(!firebaseEnabled){syncBadge.textContent='LOCAL SYNC';syncBadge.classList.add('live');}
+  showView('homeView'); refreshPayForms(); settleExpiredTrades(); renderDashboard(); renderTrades(); renderRequests(); loadMarkets(); drawChart();
 }
 window.logout=()=>{
-  const d=getLocal(); d.session=null; saveLocal(d); currentUser=null;
+  const d=getLocal(); d.session=null; saveLocal(d,false); currentUser=null;
   document.body.classList.add('auth-mode'); bottomNav.classList.add('hide');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); authView.classList.add('active');
 };
@@ -430,7 +514,68 @@ window.showView=id=>{
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
   if(id==='depositView'||id==='withdrawView'){refreshPayForms();renderRequests();}
   if(id==='profitView')renderTrades();
+  if(id==='homeView')drawChart();
 };
+
+window.switchChartCoin=(coin,el)=>{
+  activeChartCoin=coin;
+  chartCoinTabs.querySelectorAll('.ctab').forEach(b=>b.classList.toggle('active',b===el));
+  drawChart();
+};
+
+function drawChart(){
+  const canvas=document.getElementById('candleCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const series=candles[activeChartCoin]||candles.bitcoin;
+  const last=series[series.length-1];
+  const prev=series[series.length-2]||last;
+  const up=last.c>=prev.c;
+
+  chartTitle.textContent = activeChartCoin.toUpperCase() + ' / PKR Live';
+  chartPrice.textContent = fmtPKR(last.c);
+  chartDir.textContent = up ? '▲ UP' : '▼ DOWN';
+  chartDir.className = up ? 'up' : 'down';
+
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='#1e293b'; ctx.lineWidth=1;
+  for(let r=1;r<5;r++){ const y=(H/5)*r; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  const minP = Math.min(...series.map(k=>k.l));
+  const maxP = Math.max(...series.map(k=>k.h));
+  const span = Math.max(1, maxP - minP);
+  const padY = 18;
+  const mapY = p => H - padY - ((p - minP)/span)*(H - padY*2);
+
+  const stepX = (W - 24) / series.length;
+  const candleW = Math.max(4, stepX * 0.56);
+
+  // Candlesticks
+  series.forEach((k,i)=>{
+    const x = 12 + i*stepX + stepX/2;
+    const isUp = k.c >= k.o;
+    const col = isUp ? '#22c55e' : '#ef4444';
+    ctx.strokeStyle = col; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x, mapY(k.h)); ctx.lineTo(x, mapY(k.l)); ctx.stroke();
+    const yO=mapY(k.o), yC=mapY(k.c);
+    ctx.fillRect(x - candleW/2, Math.min(yO,yC), candleW, Math.max(2, Math.abs(yC-yO)));
+  });
+
+  // Price line overlay
+  ctx.strokeStyle='#facc15'; ctx.lineWidth=2; ctx.beginPath();
+  series.forEach((k,i)=>{
+    const x = 12 + i*stepX + stepX/2;
+    const y = mapY(k.c);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // Current price dashed line
+  const curY = mapY(last.c);
+  ctx.setLineDash([4,4]); ctx.strokeStyle='#38bdf8'; ctx.beginPath(); ctx.moveTo(0,curY); ctx.lineTo(W,curY); ctx.stroke(); ctx.setLineDash([]);
+}
 
 window.openTrade=side=>{
   tradeSide=side;
@@ -448,13 +593,15 @@ window.executeTrade=async()=>{
   const sec=Number(tradeDuration.value)||60;
   if(!amt||amt<100)return toast('Min Rs 100.');
   const now=Date.now();
-  const entryPrice = prices[tradeCoin.value]?.pkr || 0;
+  const coin=tradeCoin.value;
+  const series=candles[coin]||candles.bitcoin;
+  const entryPrice = prices[coin]?.pkr || series[series.length-1]?.c || 0;
   const trade={
     id:'tr_'+now,
     userEmail:currentUser.email,
     userName:currentUser.name,
     side:tradeSide,
-    coin:tradeCoin.value,
+    coin,
     amount:amt,
     entryPrice,
     durationSec:sec,
@@ -463,7 +610,7 @@ window.executeTrade=async()=>{
     endsAt:now + sec*1000,
     pnl:0
   };
-  const d=getLocal(); d.trades.unshift(trade); saveLocal(d);
+  const d=getLocal(); d.trades.unshift(trade); saveLocal(d,true);
   if(firebaseEnabled && dbRef) await set(ref(dbRef,'otgs/trades/'+trade.id),trade);
   closeTrade(); renderDashboard(); renderTrades(); toast(`${tradeSide.toUpperCase()} timer started.`);
 };
@@ -473,11 +620,11 @@ async function settleExpiredTrades(){
   let changed=false;
   for(const t of d.trades){
     if(t.status==='ACTIVE' && now>=t.endsAt){
-      const curPrice = prices[t.coin]?.pkr || t.entryPrice || 1;
+      const series=candles[t.coin]||candles.bitcoin;
+      const curPrice = prices[t.coin]?.pkr || series[series.length-1]?.c || t.entryPrice || 1;
       const move = t.entryPrice ? (curPrice - t.entryPrice)/t.entryPrice : ((prices[t.coin]?.change||0)/100);
       const won = t.side==='buy' ? move >= 0 : move <= 0;
-      const rate = won ? 0.08 : -0.08;
-      t.pnl = Math.round(t.amount * rate);
+      t.pnl = Math.round(t.amount * (won ? 0.08 : -0.08));
       t.status = won ? 'PROFIT' : 'LOSS';
       t.settledAt = now;
       const u=d.users.find(x=>x.email===t.userEmail);
@@ -490,7 +637,7 @@ async function settleExpiredTrades(){
       changed=true;
     }
   }
-  if(changed){saveLocal(d);renderDashboard();renderTrades();}
+  if(changed){saveLocal(d,true);renderDashboard();renderTrades();}
 }
 
 function fmtCountdown(ms){
@@ -548,20 +695,21 @@ window.submitRequest=async(kind)=>{
   const isDep=kind==='deposit';
   const amt=Number((isDep?depAmount:wdAmount).value);
   if(!amt||amt<100)return toast('Min Rs 100.');
-  const reqObj={id:(isDep?'dep_':'wd_')+Date.now(),kind,userEmail:currentUser.email,userName:currentUser.name,method:isDep?depMethod:wdMethod,account:isDep?(getLocal().payAccounts[depMethod]?.number||''):(wdAccount.value.trim()||'-'),amount:amt,ref:isDep?(depRef.value.trim()||'-'):'-',status:'PENDING',date:new Date().toISOString()};
+  const method=isDep?depMethod:wdMethod;
+  const reqObj={id:(isDep?'dep_':'wd_')+Date.now(),kind,userEmail:currentUser.email,userName:currentUser.name,method,account:isDep?(getLocal().payAccounts[method]?.number||''):(wdAccount.value.trim()||'-'),amount:amt,ref:isDep?(depRef.value.trim()||'-'):'-',status:'PENDING',date:new Date().toISOString()};
   const d=getLocal();
   if(isDep){d.deposits.unshift(reqObj);depAmount.value='';depRef.value='';}
   else{d.withdraws.unshift(reqObj);wdAmount.value='';wdAccount.value='';}
-  saveLocal(d);
+  saveLocal(d,true);
   if(firebaseEnabled && dbRef) await set(ref(dbRef,`otgs/${isDep?'deposits':'withdraws'}/${reqObj.id}`),reqObj);
   renderRequests(); toast('Submitted.');
 };
 function renderRequests(){
   if(!currentUser)return;
   const d=getLocal();
-  const deps=d.deposits.filter(x=>x.userEmail===currentUser.email);
+  const deps=d.deposits.filter(x=>x.userEmail===currentUser.email && x.method!=='binance');
   myDeposits.innerHTML=deps.length?deps.map(x=>`<div class="item-row"><div class="rowbetween"><b>${x.method.toUpperCase()} • ${fmtPKR(x.amount)}</b><span class="badge b-${x.status}">${x.status}</span></div>${statusStepsHtml(x.status)}</div>`).join(''):'<div style="color:var(--muted);font-size:13px">No deposits yet.</div>';
-  const wds=d.withdraws.filter(x=>x.userEmail===currentUser.email);
+  const wds=d.withdraws.filter(x=>x.userEmail===currentUser.email && x.method!=='binance');
   myWithdraws.innerHTML=wds.length?wds.map(x=>`<div class="item-row"><div class="rowbetween"><b>${x.method.toUpperCase()} • ${fmtPKR(x.amount)}</b><span class="badge b-${x.status}">${x.status}</span></div>${statusStepsHtml(x.status)}</div>`).join(''):'<div style="color:var(--muted);font-size:13px">No withdraws yet.</div>';
 }
 
@@ -571,14 +719,38 @@ window.loadMarkets=async()=>{
     const [mRes,fxRes]=await Promise.all([fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&price_change_percentage=24h`),fetch('https://open.er-api.com/v6/latest/USD').catch(()=>null)]);
     if(fxRes?.ok){const fx=await fxRes.json();if(fx?.rates?.PKR)usdPkr=fx.rates.PKR;}
     const arr=await mRes.json();
-    arr.forEach(x=>{prices[x.id]={pkr:x.current_price*usdPkr,change:x.price_change_percentage_24h};});
+    arr.forEach(x=>{
+      const pkr=x.current_price*usdPkr;
+      prices[x.id]={pkr,change:x.price_change_percentage_24h};
+      const s=candles[x.id];
+      if(s){
+        const last=s[s.length-1];
+        last.c=pkr; last.h=Math.max(last.h,pkr); last.l=Math.min(last.l,pkr);
+      }
+    });
     cryptoList.innerHTML=COINS.map(([id,sym,col])=>{const p=prices[id];if(!p)return'';const up=(p.change||0)>=0;return `<div class="crypto-row"><div class="coin-icon" style="background:${col}">${sym}</div><div><b>${sym}</b></div><svg class="spark ${up?'up':'down'}" viewBox="0 0 72 28"><polyline points="0,20 18,14 36,18 54,8 72,11"/></svg><div style="text-align:right"><b>${fmtPKR(p.pkr)}</b><div class="${up?'up':'down'}" style="font-size:11px">${up?'+':''}${(p.change||0).toFixed(2)}%</div></div></div>`;}).join('');
     const tHtml=COINS.map(([id,sym])=>{const p=prices[id];if(!p)return'';const up=(p.change||0)>=0;return `<div class="tick-item"><b>${sym}</b> ${fmtPKR(p.pkr)} <span class="${up?'up':'down'}">${up?'▲':'▼'}${Math.abs(p.change||0).toFixed(2)}%</span></div>`;}).join('');
     marketTicker.innerHTML=tHtml+tHtml;
+    drawChart();
   }catch{}
 };
 
+let tickCount=0;
 setInterval(()=>{
+  tickCount++;
+  for(const [id] of COINS){
+    const s=candles[id]; if(!s)continue;
+    const last=s[s.length-1];
+    const delta=(Math.random()-.49)*last.c*0.0022;
+    const nextC=Math.max(1,last.c+delta);
+    last.c=nextC; last.h=Math.max(last.h,nextC); last.l=Math.min(last.l,nextC);
+    if(prices[id]) prices[id].pkr=nextC;
+    if(tickCount % 6 === 0){
+      s.push({o:nextC,h:nextC,l:nextC,c:nextC});
+      if(s.length>28) s.shift();
+    }
+  }
+  drawChart();
   document.querySelectorAll('.timer-val').forEach(el=>{el.textContent=fmtCountdown(Number(el.dataset.ends)-Date.now());});
   settleExpiredTrades();
 },1000);
